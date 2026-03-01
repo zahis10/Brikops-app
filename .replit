@@ -1,0 +1,76 @@
+modules = ["nodejs-20", "web", "bash", "python-3.11", "postgresql-16"]
+[agent]
+expertMode = true
+
+[nix]
+channel = "stable-25_05"
+packages = ["mongosh", "rsync"]
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "bash -c 'MONGO_URL=mongodb://localhost:27017 DB_NAME=contractor_ops RELEASE_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo none) bash /home/runner/workspace/backend/start.sh'"
+waitForPort = 5000
+
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[[ports]]
+localPort = 5002
+externalPort = 3001
+
+[[ports]]
+localPort = 8000
+externalPort = 8000
+
+[deployment]
+deploymentTarget = "autoscale"
+run = ["sh", "-c", "cd /home/runner/workspace/backend && python -m uvicorn server:app --host 0.0.0.0 --port 5000 --workers 1 --no-access-log"]
+build = ["sh", "-c", "cd /home/runner/workspace/frontend && npm run build"]
+
+[userenv]
+
+[userenv.shared]
+APP_ID = "contractor-ops-001"
+JWT_SECRET_VERSION = "v1"
+BILLING_V1_ENABLED = "true"
+
+[userenv.production]
+RELEASE_SHA = "e94466e"
+ENABLE_API_DOCS = "false"
+ENABLE_QUICK_LOGIN = "false"
+APP_MODE = "prod"
+OTP_PROVIDER = "whatsapp"
+ENABLE_ONBOARDING_V2 = "true"
+PUBLIC_APP_URL = "https://brikops.com"
+DB_NAME = "brikops_prod"
+SUPER_ADMIN_PHONES = "+972507569991"
+SMS_ENABLED = "true"
+STEPUP_LOG_FALLBACK_ENABLED = "true"
+
+[userenv.development]
+ENABLE_API_DOCS = "true"
+ENABLE_QUICK_LOGIN = "true"
+APP_MODE = "dev"
+OTP_PROVIDER = "mock"
+SUPER_ADMIN_PHONES = "+972507569991,+972500000001"
+DB_NAME = "contractor_ops"
